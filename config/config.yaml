@@ -1,0 +1,43 @@
+defaults: []
+
+tags: [0, 1]
+device: cuda
+
+cwd: ${hydra:runtime.cwd}
+
+dataset_paths:
+  arc_2024: "/scratch/sgw3fy/datasets/lms/arc-prize-2024"
+  cot_collection: "/scratch/sgw3fy/datasets/lms/cot_collection"
+  gsm8k: "/scratch/sgw3fy/datasets/lms/gsm8k"
+  math: "/scratch/sgw3fy/datasets/lms/math"
+
+model_dir: /scratch/sgw3fy/models/lms
+
+hydra:
+  launcher:
+    timeout_min: 13
+    cpus_per_task: 8 
+    gpus_per_node: null
+    tasks_per_node: 1
+    mem_gb: 40
+    nodes: 1
+    name: ${hydra.job.name}
+    _target_: hydra_plugins.hydra_submitit_launcher.submitit_launcher.SlurmLauncher
+    partition: gpu
+    qos: null
+    comment: null
+    constraint: null
+    exclude: udc-ba05-35, udc-an33-37, udc-an36-13, udc-an36-1, udc-an33-38, udc-ba07-35
+    gres: gpu:3
+    cpus_per_gpu: null
+    gpus_per_task: 3
+    mem_per_gpu: null
+    mem_per_cpu: null
+    account: hartvigsen_lab
+    signal_delay_s: 120
+    max_num_timeout: 0
+    additional_parameters:
+      output: "logs/bench_align.log"
+      error: "logs/bench_align.log"
+    array_parallelism: 256
+    setup: null

@@ -1,0 +1,56 @@
+# @package _global_
+hydra:
+  sweeper:
+    params:
+      +current_step: "ltr" 
+      +log_filename: "lambdarank_nc_k_top_escalated" # log file name
+
+      # paths
+      +preprocessing_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/experiments/synthetic_preferences"
+      +base_inputs_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs"
+      +experiment_benchmarks_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs/experiment_benchmarks_json/benchmarks_armo-ultrafeedback-honesty.json"
+      
+      +custom_target: true
+
+      # holdout models parameters
+      +type_of_holdout: "custom"
+      +ranknet_type: "linear_biases"
+
+      # grid search parameters
+      +grid_search: true
+      +lr: 0.0001 # 0.00001, 0.0001, 0.001, 0.01, 1
+      +margin: 0 #, 0.05 #, 0.1, 1
+      +weight_decay: 0 #, 0.0001
+      +epochs: 100 # 20000
+      +load_hyp_from_file: false
+      +use_custom_qs_path: false
+
+      # sampling parameters
+      +model_name_column: "model_name"
+      +tie_policy: "strict"
+      
+      # custom split parameters
+      +use_custom_split: true
+      +custom_split_folder_path: "/home/sgw3fy/jobs/lm_alignment_jobs/bench_align/shortcut_standard/base_inputs/top_k_expanding_splits/armo-ultrafeedback-honesty/"
+      +custom_split_file_name: etk-i0-w200-e10.json, etk-i1-w200-e10.json, etk-i2-w200-e10.json, etk-i3-w200-e10.json, etk-i4-w200-e10.json, etk-i5-w200-e10.json, etk-i6-w200-e10.json, etk-i7-w200-e10.json, etk-i8-w200-e10.json, etk-i9-w200-e10.json, etk-i10-w200-e10.json, etk-i11-w200-e10.json, etk-i12-w200-e10.json, etk-i13-w200-e10.json, etk-i14-w200-e10.json, etk-i15-w200-e10.json, etk-i16-w200-e10.json, etk-i17-w200-e10.json, etk-i18-w200-e10.json, etk-i19-w200-e10.json
+
+      # ablations
+      +cleaning_protocol: no_cleaning
+      +use_cval: false # use best sampled questions from cv subsampling
+      +run_ranknet: true
+
+      # logging
+      +wandb_logging: true
+      +wandb_project_name: "lambdaloss_ranknet_armo-ultrafeedback-honesty-exp"
+
+      # experiment prefix
+      +add_experiment_prefix: true
+      +experiment_prefix: "armo-"
+
+      # lambdaloss
+      +use_lambdaloss: true
+      +lambdaloss_scheme: "rankNet_scheme"  # "exp_top_k"  "top_k"  "uniform"
+      +max_relevance_grade: 20
+
+      # validation
+      +validation_run: false

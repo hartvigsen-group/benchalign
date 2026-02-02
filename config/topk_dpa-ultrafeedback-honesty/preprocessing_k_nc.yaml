@@ -1,0 +1,27 @@
+# @package _global_
+hydra:
+  sweeper:
+    params:
+      +current_step: "preprocessing" 
+      +log_filename: "preprocessing" # log file name
+
+      # paths
+      +benchmark_stats_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs"
+      +experiment_benchmarks_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs/experiment_benchmarks_json/benchmarks_dpa-ultrafeedback-honesty.json"
+      +custom_target_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs/all_rewards_concat_dpa.xlsx"
+
+      # mb style preprocessing paths
+      +input_folder: "/standard/hartvigsen_lab/marco_g/projects/bench_align/open_llm_leaderboard_concat"
+      +experiment_folder: "/home/sgw3fy/jobs/lm_alignment_jobs/bench_align/shortcut_standard/experiments/synthetic_preferences/dpa-ultrafeedback-honesty"
+
+      # protocol
+      +cleaning_protocol: "no_cleaning"
+
+      # pre/suffixes
+      +exclude_patterns_candidates_str: "ifeval"
+      +model_name_column: "model_name"
+
+      # holdout models parameters
+      +type_of_holdout: top_k
+      +holdout_top_k: 219
+      +ascending_sorting: false

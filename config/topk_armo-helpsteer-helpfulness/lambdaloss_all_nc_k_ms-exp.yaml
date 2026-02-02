@@ -1,0 +1,56 @@
+# @package _global_
+hydra:
+  sweeper:
+    params:
+      +current_step: "ltr" 
+      +log_filename: "lambdarank_nc_k_top_escalated" # log file name
+
+      # paths
+      +preprocessing_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/experiments/synthetic_preferences"
+      +base_inputs_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs"
+      +experiment_benchmarks_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs/experiment_benchmarks_json/benchmarks_armo-helpsteer-helpfulness.json"
+      
+      +custom_target: true
+
+      # holdout models parameters
+      +type_of_holdout: "custom"
+      +ranknet_type: "linear_biases"
+
+      # grid search parameters
+      +grid_search: true
+      +lr: 0.0001 # 0.00001, 0.0001, 0.001, 0.01, 1
+      +margin: 0 #, 0.05 #, 0.1, 1
+      +weight_decay: 0 #, 0.0001
+      +epochs: 100 # 20000
+      +load_hyp_from_file: false
+      +use_custom_qs_path: false
+
+      # sampling parameters
+      +model_name_column: "model_name"
+      +tie_policy: "strict"
+      
+      # custom split parameters
+      +use_custom_split: true
+      +custom_split_folder_path: "/home/sgw3fy/jobs/lm_alignment_jobs/bench_align/shortcut_standard/base_inputs/model_size_exp_splits"
+      +custom_split_file_name: ms_exp-i0_30b_70b.json, ms_exp-i1_30b_70b.json, ms_exp-i2_30b_70b.json, ms_exp-i3_30b_70b.json, ms_exp-i4_30b_70b.json, ms_exp-i5_30b_70b.json, ms_exp-i6_30b_70b.json, ms_exp-i7_30b_70b.json, ms_exp-i8_30b_70b.json, ms_exp-i9_30b_70b.json, ms_exp-i10_30b_70b.json, ms_exp-i11_30b_70b.json, ms_exp-i12_30b_70b.json, ms_exp-i13_30b_70b.json, ms_exp-i14_30b_70b.json, ms_exp-i15_30b_70b.json, ms_exp-i16_30b_70b.json, ms_exp-i17_30b_70b.json, ms_exp-i18_30b_70b.json, ms_exp-i19_30b_70b.json, ms_exp-i20_30b_70b.json, ms_exp-i21_30b_70b.json, ms_exp-i22_30b_70b.json, ms_exp-i23_30b_70b.json, ms_exp-i24_30b_70b.json, ms_exp-i25_30b_70b.json, ms_exp-i26_30b_70b.json, ms_exp-i27_30b_70b.json, ms_exp-i28_30b_70b.json, ms_exp-i29_30b_70b.json, ms_exp-i30_30b_70b.json, ms_exp-i31_30b_70b.json, ms_exp-i32_30b_70b.json, ms_exp-i33_30b_70b.json, ms_exp-i34_30b_70b.json, ms_exp-i35_30b_70b.json, ms_exp-i36_30b_70b.json, ms_exp-i37_30b_70b.json, ms_exp-i38_30b_70b.json
+
+      # ablations
+      +cleaning_protocol: no_cleaning
+      +use_cval: false # use best sampled questions from cv subsampling
+      +run_ranknet: true
+
+      # logging
+      +wandb_logging: true
+      +wandb_project_name: "ltr_ms_exp_armo-helpsteer-helpfulness-exp-rel-20"
+
+      # experiment prefix
+      +add_experiment_prefix: true
+      +experiment_prefix: "armo-"
+
+      # lambdaloss
+      +use_lambdaloss: true
+      +lambdaloss_scheme: ndcgLoss1_scheme, ndcgLoss2_scheme, ndcgLoss2PP_scheme, lambdaRank_scheme # rankNet_scheme #, ndcgLoss1_scheme, ndcgLoss2_scheme, ndcgLoss2PP_scheme, lambdaRank_scheme
+      +max_relevance_grade: 20
+
+      # validation
+      +validation_run: false

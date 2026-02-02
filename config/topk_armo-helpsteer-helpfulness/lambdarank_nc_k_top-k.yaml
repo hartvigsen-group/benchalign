@@ -1,0 +1,54 @@
+# @package _global_
+hydra:
+  sweeper:
+    params:
+      +current_step: "ltr" 
+      +log_filename: "lambdarank_nc_k_top_escalated" # log file name
+
+      # paths
+      +preprocessing_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/experiments/synthetic_preferences"
+      +base_inputs_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs"
+      +experiment_benchmarks_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs/experiment_benchmarks_json/benchmarks_armo-helpsteer-helpfulness.json"
+      
+      +custom_target: true
+
+      # holdout models parameters
+      +type_of_holdout: "custom"
+      +ranknet_type: "linear_biases"
+
+      # grid search parameters
+      +grid_search: true
+      +lr: 0.00001, 0.0001, 0.001, 0.01, 1
+      +margin: 0, 0.05 #, 0.1, 1
+      +weight_decay: 0, 0.0001
+      +epochs: 100 # 20000
+      +load_hyp_from_file: false
+      +use_custom_qs_path: false
+
+      # sampling parameters
+      +model_name_column: "model_name"
+      +tie_policy: "strict"
+      
+      # custom split parameters
+      +use_custom_split: true
+      +custom_split_folder_path: "/home/sgw3fy/jobs/lm_alignment_jobs/bench_align/shortcut_standard/experiments/synthetic_preferences/topk-random-splits/armo-helpsteer-helpfulness/expanding_splits"
+      +custom_split_file_name: i0-w400-t200-e100.json, i0-w300-t100-e100.json, i0-w250-t50-e100.json #, i0-w400-t200-e100.json, i0-w300-t100-e100.json # i1-w300-t100-e100.json, i2-w300-t100-e100.json, i3-w300-t100-e100.json, i4-w300-t100-e100.json, i5-w300-t100-e100.json # i0-w300-t100-e100.json, i1-w300-t100-e100.json, i2-w300-t100-e100.json, i3-w300-t100-e100.json, i4-w300-t100-e100.json, i5-w300-t100-e100.json 
+
+      # ablations
+      +cleaning_protocol: no_cleaning
+      +use_cval: false # use best sampled questions from cv subsampling
+      +run_ranknet: true
+
+      # logging
+      +wandb_logging: false
+      +wandb_project_name: "lambdarank_armo-helpsteer-helpfulness"
+
+      # experiment prefix
+      +add_experiment_prefix: true
+      +experiment_prefix: "armo-"
+
+      # lambdarank
+      +use_lambdarank: true
+
+      # validation
+      +validation_run: false

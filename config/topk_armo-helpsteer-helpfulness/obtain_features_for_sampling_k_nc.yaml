@@ -1,0 +1,25 @@
+# @package _global_
+hydra:
+  sweeper:
+    params:
+      +current_step: "obtain_features_for_sampling" 
+      +log_filename: "obtain_features_for_sampling" # log file name
+
+      # paths
+      +base_inputs_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs"
+      +preprocessing_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/experiments/synthetic_preferences"
+      +experiment_benchmarks_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs/experiment_benchmarks_json/benchmarks_armo-helpsteer-helpfulness.json"
+      +leaderboard_data_path: "/home/sgw3fy/jobs/lm_alignment_jobs/bench_align/shortcut_standard/experiments/synthetic_preferences/armo-helpsteer-helpfulness/preprocessing_nc/cleaned_dfs"
+
+      +type_of_holdout: "top_k"
+      +holdout_top_k: 219
+      +cleaning_protocol: "no_cleaning"
+      +model_name_column: "model_name"
+      
+      # sampling parameters
+      +custom_target: true
+      +val_perc: 0.1
+
+      # experiment prefix
+      +add_experiment_prefix: true
+      +experiment_prefix: "armo-"

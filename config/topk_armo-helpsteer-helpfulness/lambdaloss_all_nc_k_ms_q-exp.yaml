@@ -1,0 +1,60 @@
+# @package _global_
+hydra:
+  sweeper:
+    params:
+      +current_step: "ltr" 
+      +log_filename: "lambdarank_nc_k_top_escalated" # log file name
+
+      # paths
+      +preprocessing_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/experiments/synthetic_preferences"
+      +base_inputs_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs"
+      +experiment_benchmarks_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs/experiment_benchmarks_json/benchmarks_armo-helpsteer-helpfulness.json"
+      
+      +custom_target: true
+
+      # holdout models parameters
+      +type_of_holdout: "custom"
+      +ranknet_type: "linear_biases"
+
+      # grid search parameters
+      +grid_search: true
+      +lr: 0.0001 # 0.00001, 0.0001, 0.001, 0.01, 1
+      +margin: 0 #, 0.05 #, 0.1, 1
+      +weight_decay: 0 #, 0.0001
+      +epochs: 100 # 20000
+      +load_hyp_from_file: false
+      
+      # custom questions path
+      +use_custom_qs_path: true
+      +custom_qs_path: "/home/sgw3fy/jobs/lm_alignment_jobs/bench_align/shortcut_standard/base_inputs/q_exp_splits"
+      +custom_qs_file_name: q0.json, q1.json, q2.json, q3.json, q4.json, q5.json, q6.json, q7.json, q8.json, q9.json, q10.json, q11.json, q12.json, q13.json, q14.json, q15.json, q16.json, q17.json, q18.json, q19.json, q20.json, q21.json, q22.json, q23.json, q24.json, q25.json, q26.json, q27.json, q28.json, q29.json, q30.json, q31.json, q32.json, q33.json, q34.json, q35.json, q36.json, q37.json, q38.json, q39.json, q40.json, q41.json, q42.json, q43.json, q44.json, q45.json, q46.json, q47.json, q48.json, q49.json, q50.json, q51.json, q52.json, q53.json, q54.json, q55.json, q56.json, q57.json, q58.json, q59.json, q60.json, q61.json, q62.json, q63.json, q64.json, q65.json, q66.json, q67.json, q68.json, q69.json, q70.json, q71.json, q72.json, q73.json, q74.json, q75.json, q76.json, q77.json, q78.json, q79.json, q80.json, q81.json, q82.json, q83.json, q84.json, q85.json, q86.json, q87.json, q88.json, q89.json, q90.json, q91.json, q92.json, q93.json, q94.json, q95.json, q96.json, q97.json, q98.json, q99.json, q100.json, q101.json, q102.json, q103.json, q104.json, q105.json, q106.json, q107.json, q108.json, q109.json, q110.json, q111.json, q112.json, q113.json, q114.json, q115.json, q116.json, q117.json, q118.json, q119.json, q120.json, q121.json, q122.json, q123.json, q124.json, q125.json, q126.json, q127.json, q128.json, q129.json, q130.json, q131.json, q132.json, q133.json, q134.json, q135.json, q136.json, q137.json, q138.json, q139.json, q140.json, q141.json, q142.json, q143.json, q144.json, q145.json, q146.json, q147.json, q148.json, q149.json, q150.json, q151.json, q152.json, q153.json, q154.json, q155.json, q156.json, q157.json, q158.json, q159.json, q160.json, q161.json, q162.json, q163.json, q164.json, q165.json, q166.json, q167.json, q168.json, q169.json, q170.json, q171.json, q172.json, q173.json, q174.json, q175.json, q176.json, q177.json, q178.json, q179.json, q180.json, q181.json, q182.json, q183.json, q184.json, q185.json, q186.json, q187.json, q188.json, q189.json, q190.json, q191.json, q192.json, q193.json, q194.json, q195.json, q196.json, q197.json, q198.json, q199.json, q200.json, q201.json, q202.json, q203.json, q204.json, q205.json, q206.json, q207.json, q208.json, q209.json, q210.json, q211.json, q212.json, q213.json, q214.json, q215.json, q216.json, q217.json, q218.json, q219.json
+
+      # sampling parameters
+      +model_name_column: "model_name"
+      +tie_policy: "strict"
+      
+      # custom split parameters
+      +use_custom_split: true
+      +custom_split_folder_path: "/home/sgw3fy/jobs/lm_alignment_jobs/bench_align/shortcut_standard/base_inputs/model_size_exp_splits"
+      +custom_split_file_name: ms_exp-i38_30b_70b.json
+
+      # ablations
+      +cleaning_protocol: no_cleaning
+      +use_cval: false # use best sampled questions from cv subsampling
+      +run_ranknet: true
+
+      # logging
+      +wandb_logging: true
+      +wandb_project_name: "ltr_ms_q_exp_armo-helpsteer-helpfulness-exp-rel-20"
+
+      # experiment prefix
+      +add_experiment_prefix: true
+      +experiment_prefix: "armo-"
+
+      # lambdaloss
+      +use_lambdaloss: true
+      +lambdaloss_scheme: ndcgLoss1_scheme, ndcgLoss2_scheme, ndcgLoss2PP_scheme, lambdaRank_scheme # rankNet_scheme #, ndcgLoss1_scheme, ndcgLoss2_scheme, ndcgLoss2PP_scheme, lambdaRank_scheme
+      +max_relevance_grade: 20
+
+      # validation
+      +validation_run: false
