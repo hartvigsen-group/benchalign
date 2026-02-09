@@ -20,8 +20,3 @@ hydra:
       # pre/suffixes
       +exclude_patterns_candidates_str: "ifeval"
       +model_name_column: "model_name"
-
-      # holdout models parameters
-      +type_of_holdout: top_k
-      +holdout_top_k: 219
-      +ascending_sorting: false

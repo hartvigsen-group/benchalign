@@ -15,11 +15,13 @@ from omegaconf import DictConfig, OmegaConf
 from pyspark.ml.regression import LinearRegression, RandomForestRegressor
 from pyspark.ml.evaluation import RegressionEvaluator
 from src.utils import set_seed, split_into_n, add_aggreg_score, seed_from_string
-from src.metrics.metrics import pairwise_agreement_stats, calculate_average_list, obtain_ci_spearmanr
+from src.metrics_and_ltr.metrics import pairwise_agreement_stats, calculate_average_list, obtain_ci_spearmanr
 import random, wandb
 
 DEFAULT_EPS = 1e-10
 PADDED_Y_VALUE = -1
+
+# Lambdaloss implementation inspired from https://github.com/allegro/allRank/tree/master
 
 #### helpers ####
 
@@ -732,58 +734,37 @@ def ltr_pipeline(config):
     preprocessing_path = config.preprocessing_path 
     base_inputs_path = config.base_inputs_path
     experiment_benchmarks_path = config.experiment_benchmarks_path
-    custom_target = config.custom_target
     seed = config.random_seed    
-    ranknet_type = config.ranknet_type # "linear_nobiases", "linear_biases", "linear_nonnegative", "linear_simplex", "mlp_nobiases", "mlp_biases", "mlp_simplex"
+    ranknet_type = config.ranknet_type # "linear_nobiases", "linear_biases", ...
     epochs = config.epochs
     model_name_column = config.model_name_column
     wandb_logging = config.wandb_logging # true or false
-    use_cval = config.use_cval # true or false
-    if config.add_experiment_prefix:
-        experiment_prefix = config.experiment_prefix
 
     # split parameters
-    use_custom_split = config.use_custom_split
-    if use_custom_split:
-        custom_split_folder_path = config.custom_split_folder_path
-        custom_split_file_name = config.custom_split_file_name
-        custom_split_path = os.path.join(custom_split_folder_path, custom_split_file_name)
+    split_folder_path = config.split_folder_path
+    split_file_name = config.split_file_name
+    split_path = os.path.join(split_folder_path, split_file_name)
     
     cleaning_protocol = config.cleaning_protocol
     if cleaning_protocol == "no_cleaning":
         suffix = "nc"
     else:
         raise ValueError(f"unknown cleaning_protocol: {cleaning_protocol}")
-    
-    logging.info(f"pipeline settings str: {cleaning_protocol}")
-
-    # holdout parameters
-    if config.type_of_holdout == "percent":
-        holdout_str = f"p{str(config.holdout_percent).replace('0.', '')}"
-    elif config.type_of_holdout == "top_k":
-        holdout_str = f"k{str(config.holdout_top_k).replace('0.', '')}"
-    elif config.type_of_holdout == "custom":
-        holdout_str = config.type_of_holdout
 
     # loading benchmarks file
     with open(experiment_benchmarks_path) as file:
         benchs_json = json.load(file)
         candidate_benchmarks = benchs_json["candidate_benchmarks"]
         target_name = benchs_json["target_benchmark"]
-    
-    # loading updated benchmark names dict
-    with open(os.path.join(base_inputs_path, "updated_benchmark_names.json")) as file:
-        updated_benchmark_names = json.load(file)
 
-    # updating benchmark names    
-    if custom_target:
-        updated_target_name = target_name
-        target_column = updated_target_name
+    # setting up experiment path 
+    if config.use_custom_preprocessing_folder: 
+        custom_preprocessing_folder = config.custom_preprocessing_folder
+        current_experiment_path = os.path.join(preprocessing_path, custom_preprocessing_folder)
     else:
-        updated_target_name = updated_benchmark_names[target_name]
-        target_column = updated_target_name + "_percentage_correct"
+        current_experiment_path = os.path.join(preprocessing_path, target_name)
     
-    logging.info(f"current target: {target_name}, updated target name: {updated_target_name}, model: {ranknet_type}, holdout: {holdout_str}")
+    logging.info(f"current target: {target_name}, model: {ranknet_type}, split name: {split_file_name}")
 
     # wandb project name
     wandb_dict = {"wandb_logging": wandb_logging, "wandb": None}
@@ -797,11 +778,7 @@ def ltr_pipeline(config):
         wandb_dict["wandb"] = wandb
         logging.info(f"initialized wandb project: {wandb_project_name}")
 
-    # setting up paths
-    if config.add_experiment_prefix:
-        current_experiment_path = os.path.join(preprocessing_path, experiment_prefix + target_name)
-    else:
-        current_experiment_path = os.path.join(preprocessing_path, target_name)
+    # setting up evaluation path
     evaluation_path = os.path.join(current_experiment_path, f"evaluation_{suffix}_ltr")
     os.makedirs(evaluation_path, exist_ok=True)
 
@@ -816,36 +793,29 @@ def ltr_pipeline(config):
     
     logging.info("loaded pivoted dataframes successfully")
     
-    if use_custom_split:
-        # NOTE: no need to append train and val sets since we will obtain train from custom split
-        # obtaining pivot train and test based on custom split
-        with open(custom_split_path, "r") as file:
-            custom_split = json.load(file)
-        
-        # loading custom split parameters
-        custom_train_models = custom_split["train_models"]
-        custom_test_models = custom_split["test_models"]
-        split_id = custom_split["split_id"]
-        custom_split_highest_rank = custom_split["highest_rank"]
-        custom_split_lowest_rank = custom_split["lowest_rank"]
+    # obtaining pivot train and test based on custom split
+    with open(split_path, "r") as file:
+        custom_split = json.load(file)
+    
+    # loading custom split parameters
+    custom_train_models = custom_split["train_models"]
+    custom_test_models = custom_split["test_models"]
+    split_id = custom_split["split_id"]
+    custom_split_highest_rank = custom_split["highest_rank"]
+    custom_split_lowest_rank = custom_split["lowest_rank"]
 
-        # dropping duplicates in terms of model name
-        pivot_full.drop_duplicates(subset=[model_name_column], inplace=True)
+    # dropping duplicates in terms of model name
+    pivot_full.drop_duplicates(subset=[model_name_column], inplace=True)
 
-        logging.info(f"pivot full set size:: {pivot_full.shape[0]}, loaded custom split from {custom_split_path}, split_id: {split_id}, num train models: {len(custom_train_models)}, num test models: {len(custom_test_models)}")
+    logging.info(f"pivot full set size:: {pivot_full.shape[0]}, loaded custom split from {split_path}, split_id: {split_id}, num train models: {len(custom_train_models)}, num test models: {len(custom_test_models)}")
 
-        # filtering to custom train and test models
-        pivot_train = pivot_full[pivot_full[model_name_column].isin(custom_train_models)]
-        pivot_test = pivot_full[pivot_full[model_name_column].isin(custom_test_models)]
+    # filtering to custom train and test models
+    pivot_train = pivot_full[pivot_full[model_name_column].isin(custom_train_models)]
+    pivot_test = pivot_full[pivot_full[model_name_column].isin(custom_test_models)]
 
-        logging.info(f"filtered pivoted dataframes to custom split, train set size: {pivot_train.shape}, test set size: {pivot_test.shape[0]}, split_id: {split_id} (highest rank: {custom_split_highest_rank}, lowest rank: {custom_split_lowest_rank})")
+    logging.info(f"filtered pivoted dataframes to custom split, train set size: {pivot_train.shape}, test set size: {pivot_test.shape[0]}, split_id: {split_id} (highest rank: {custom_split_highest_rank}, lowest rank: {custom_split_lowest_rank})")
 
-    else:
-        # concatenating default train and val sets
-        split_id = "default"
-        pivot_train = pd.concat([pivot_train, pivot_val], ignore_index=True)
-        logging.info(f"concatenated train and val sets for training, new train set size: {pivot_train.shape[0]}")
-
+    # filtering for custom subset of questions if specified
     if config.use_custom_qs_path:
         current_qs_path = os.path.join(config.custom_qs_path, config.custom_qs_file_name)
 
@@ -855,6 +825,9 @@ def ltr_pipeline(config):
         
         sampled_questions = sampled_questions_dict["questions"]
         subsplit_id = sampled_questions_dict["subsplit_id"]
+
+        # updating format questions
+        sampled_questions = [rest + "_" + num for q in sampled_questions for num, rest in [q.split("_", 1)]]
 
         pivot_train = pivot_train[[model_name_column, "rank"] + sampled_questions]
         pivot_test = pivot_test[[model_name_column, "rank"] + sampled_questions]
@@ -887,7 +860,7 @@ def ltr_pipeline(config):
         results_folder_name += "_val"
     
     if config.run_ranknet: # final evaluation on test set using ranknet
-    
+
         # hyperparameters
         lr = config.lr 
         margin = config.margin
@@ -895,8 +868,7 @@ def ltr_pipeline(config):
         hyperparams_str = f"lr_{str(lr).replace('.', '')}_m_{str(margin).replace('.', '')}_wd_{str(weight_decay).replace('.', '')}"
         logging.info(f"using ranknet hyperparameters: {hyperparams_str}, ranknet_type: {ranknet_type}")
 
-        # if config.use_lambdaloss:
-        model_name = f"lambdaloss_sch_{config.lambdaloss_scheme}_rel_{config.max_relevance_grade}_{holdout_str}_{ranknet_type}_s{split_id}-pars-{hyperparams_str}.pkl"
+        model_name = f"lambdaloss_sch_{config.lambdaloss_scheme}_rel_{config.max_relevance_grade}_{ranknet_type}_s{split_id}-pars-{hyperparams_str}.pkl"
 
         os.makedirs(os.path.join(evaluation_path, models_folder_name), exist_ok=True)
 
@@ -957,12 +929,8 @@ def ltr_pipeline(config):
         logging.info(f"p-value (sampling only): {pval_sampling_only}")
 
         os.makedirs(os.path.join(evaluation_path, results_folder_name), exist_ok=True)
-        final_results_path = os.path.join(evaluation_path, results_folder_name, f"final_results_{holdout_str}_lambdaloss_{config.lambdaloss_scheme}_{ranknet_type}_rel_{config.max_relevance_grade}_split_{split_id}-pars-{hyperparams_str}.xlsx")
-        # if config.use_lambdarank:
-        #     final_results_path = os.path.join(evaluation_path, results_folder_name, f"final_results_{holdout_str}_lambdarank_{ranknet_type}_split_{split_id}-pars-{hyperparams_str}.xlsx")
-        # else:
-        #     final_results_path = os.path.join(evaluation_path, results_folder_name, f"final_results_{holdout_str}_{ranknet_type}_split_{split_id}-pars-{hyperparams_str}.xlsx")
-            
+        final_results_path = os.path.join(evaluation_path, results_folder_name, f"final_results_lambdaloss_{config.lambdaloss_scheme}_{ranknet_type}_rel_{config.max_relevance_grade}_split_{split_id}-pars-{hyperparams_str}.xlsx")
+
         final_results = {
             "predicted_prob_half": test_prob_half["prob"].iloc[0],
             "predicted_prob_drop": test_prob_drop["prob"].iloc[0],
@@ -986,18 +954,17 @@ def ltr_pipeline(config):
             "num_test_models": len(pivot_test),
             "ranknet_type": ranknet_type,
             "target_benchmark": target_name,
-            "holdout_str": holdout_str,
             "split_id": split_id,
-            "highest_rank": custom_split_highest_rank if use_custom_split else None,
-            "lowest_rank": custom_split_lowest_rank if use_custom_split else None
+            "highest_rank": custom_split_highest_rank,
+            "lowest_rank": custom_split_lowest_rank
         }
 
         # storing final results
         final_results = pd.DataFrame([final_results])
         final_results.to_excel(final_results_path, index=False)
         os.makedirs(os.path.join(evaluation_path, ranks_folder_name), exist_ok=True)
-        test_final_df.to_excel(os.path.join(evaluation_path, ranks_folder_name, f"test_final_df_{holdout_str}_lambdaloss_{config.lambdaloss_scheme}_{ranknet_type}_rel_{config.max_relevance_grade}_split_{split_id}-pars-{hyperparams_str}.xlsx"), index=False)
-        full_final_df.to_excel(os.path.join(evaluation_path, ranks_folder_name, f"full_final_df_{holdout_str}_lambdaloss_{config.lambdaloss_scheme}_{ranknet_type}_rel_{config.max_relevance_grade}_split_{split_id}-pars-{hyperparams_str}.xlsx"), index=False)
+        test_final_df.to_excel(os.path.join(evaluation_path, ranks_folder_name, f"test_final_df_lambdaloss_{config.lambdaloss_scheme}_{ranknet_type}_rel_{config.max_relevance_grade}_split_{split_id}-pars-{hyperparams_str}.xlsx"), index=False)
+        full_final_df.to_excel(os.path.join(evaluation_path, ranks_folder_name, f"full_final_df_lambdaloss_{config.lambdaloss_scheme}_{ranknet_type}_rel_{config.max_relevance_grade}_split_{split_id}-pars-{hyperparams_str}.xlsx"), index=False)
 
         logging.info(f"stored final results at: {final_results_path}")
         return final_results, test_final_df, full_final_df
@@ -1012,9 +979,6 @@ def ltr_pipeline(config):
         if "mmlu_pro" in random_candidate_benchmark:
             random_candidate_benchmark = "mmlu_pro_" + random_candidate_benchmark.replace("_mmlu_pro", "")
             logging.info(f"updated random candidate benchmark name: {random_candidate_benchmark}")
-
-        # simple ranking based on summed scores across questions for all splits
-        # cols_to_sum = [col for col in pivot_test.columns if col not in [model_name_column, "rank"]]
 
         # obtaining columns for chosen candidate benchmark
         logging.info(f"len all columns in pivot_test: {len(pivot_test.columns.tolist())}")
@@ -1050,7 +1014,7 @@ def ltr_pipeline(config):
         logging.info(f"p-value: {pval}")
 
         os.makedirs(os.path.join(evaluation_path, "results_rand"), exist_ok=True)
-        final_results_path = os.path.join(evaluation_path, "results_rand", f"final_results_{holdout_str}_random_bmark_split_{split_id}.xlsx")
+        final_results_path = os.path.join(evaluation_path, "results_rand", f"final_results_random_bmark_split_{split_id}.xlsx")
         final_results = {
             "predicted_prob_half": test_prob_half["prob"].iloc[0],
             "predicted_prob_drop": test_prob_drop["prob"].iloc[0],
@@ -1071,10 +1035,9 @@ def ltr_pipeline(config):
             "num_test_models": len(pivot_test),
             "ranknet_type": ranknet_type,
             "target_benchmark": target_name,
-            "holdout_str": holdout_str,
             "split_id": split_id,
-            "highest_rank": custom_split_highest_rank if use_custom_split else None,
-            "lowest_rank": custom_split_lowest_rank if use_custom_split else None,
+            "highest_rank": custom_split_highest_rank,
+            "lowest_rank": custom_split_lowest_rank,
             "chosen_benchmark": random_candidate_benchmark
         }
 
@@ -1082,8 +1045,8 @@ def ltr_pipeline(config):
         final_results = pd.DataFrame([final_results])
         final_results.to_excel(final_results_path, index=False)
         os.makedirs(os.path.join(evaluation_path, "ranks_rand"), exist_ok=True)
-        test_final_df.to_excel(os.path.join(evaluation_path, "ranks_rand", f"test_final_df_{holdout_str}_random_bmark_split_{split_id}.xlsx"), index=False)
-        full_final_df.to_excel(os.path.join(evaluation_path, "ranks_rand", f"full_final_df_{holdout_str}_random_bmark_split_{split_id}.xlsx"), index=False)
+        test_final_df.to_excel(os.path.join(evaluation_path, "ranks_rand", f"test_final_df_random_bmark_split_{split_id}.xlsx"), index=False)
+        full_final_df.to_excel(os.path.join(evaluation_path, "ranks_rand", f"full_final_df_random_bmark_split_{split_id}.xlsx"), index=False)
 
         return final_results, test_final_df, full_final_df
     
@@ -1126,7 +1089,7 @@ def ltr_pipeline(config):
         logging.info(f"p-value: {pval}")
 
         os.makedirs(os.path.join(evaluation_path, "results_ablation"), exist_ok=True)
-        final_results_path = os.path.join(evaluation_path, "results_ablation", f"final_results_{holdout_str}_ablation_split_{split_id}.xlsx")
+        final_results_path = os.path.join(evaluation_path, "results_ablation", f"final_results_ablation_split_{split_id}.xlsx")
         final_results = {
             "predicted_prob_half": test_prob_half["prob"].iloc[0],
             "predicted_prob_drop": test_prob_drop["prob"].iloc[0],
@@ -1147,10 +1110,9 @@ def ltr_pipeline(config):
             "num_test_models": len(pivot_test),
             "ranknet_type": ranknet_type,
             "target_benchmark": target_name,
-            "holdout_str": holdout_str,
             "split_id": split_id,
-            "highest_rank": custom_split_highest_rank if use_custom_split else None,
-            "lowest_rank": custom_split_lowest_rank if use_custom_split else None,
+            "highest_rank": custom_split_highest_rank,
+            "lowest_rank": custom_split_lowest_rank,
             "chosen_benchmark": "all"
         }
 
@@ -1158,8 +1120,8 @@ def ltr_pipeline(config):
         final_results = pd.DataFrame([final_results])
         final_results.to_excel(final_results_path, index=False)
         os.makedirs(os.path.join(evaluation_path, "ranks_ablation"), exist_ok=True)
-        test_final_df.to_excel(os.path.join(evaluation_path, "ranks_ablation", f"test_final_df_{holdout_str}_ablation_split_{split_id}.xlsx"), index=False)
-        full_final_df.to_excel(os.path.join(evaluation_path, "ranks_ablation", f"full_final_df_{holdout_str}_ablation_split_{split_id}.xlsx"), index=False)
+        test_final_df.to_excel(os.path.join(evaluation_path, "ranks_ablation", f"test_final_df_ablation_split_{split_id}.xlsx"), index=False)
+        full_final_df.to_excel(os.path.join(evaluation_path, "ranks_ablation", f"full_final_df_ablation_split_{split_id}.xlsx"), index=False)
 
         return final_results, test_final_df, full_final_df
 

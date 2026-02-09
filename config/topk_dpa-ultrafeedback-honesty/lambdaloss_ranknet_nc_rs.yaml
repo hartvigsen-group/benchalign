@@ -10,39 +10,27 @@ hydra:
       +base_inputs_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs"
       +experiment_benchmarks_path: "/standard/hartvigsen_lab/marco_g/projects/bench_align/base_inputs/experiment_benchmarks_json/benchmarks_dpa-ultrafeedback-honesty.json"
       
-      +custom_target: true
-
-      # holdout models parameters
-      +type_of_holdout: "custom"
+      # model parameters
       +ranknet_type: "linear_biases"
-
-      # features
-      +use_old_features: true
-
-      # grid search parameters
-      +grid_search: true
       +lr: 0.0001 # 0.00001, 0.0001, 0.001, 0.01, 1
       +margin: 0 #, 0.05 #, 0.1, 1
       +weight_decay: 0 #, 0.0001
       +epochs: 100 # 20000
-      +load_hyp_from_file: false
       +use_custom_qs_path: false
 
-      # sampling parameters
+      # metrics parameters
       +model_name_column: "model_name"
       +tie_policy: "strict"
       
-      # custom split parameters
-      +use_custom_split: true
-      +custom_split_folder_path: "/home/sgw3fy/jobs/lm_alignment_jobs/bench_align/shortcut_standard/base_inputs/random_splits_uf"
-      +custom_split_file_name: rs_p2.json, rs_p5.json, rs_p10.json
+      # split parameters
+      +split_folder_path: "/home/sgw3fy/jobs/lm_alignment_jobs/bench_align/shortcut_standard/base_inputs/random_splits_uf"
+      +split_file_name: rs_p2.json, rs_p5.json, rs_p10.json
 
       # custom test
       +use_custom_test_rank: false
       
       # ablations
       +cleaning_protocol: no_cleaning
-      +use_cval: false # use best sampled questions from cv subsampling
       +run_ranknet: true
       +run_random: false
       +run_ablation: false
@@ -51,9 +39,9 @@ hydra:
       +wandb_logging: true
       +wandb_project_name: "lambdaloss_ranknet_rs_dpa_ultrafeedback"
 
-      # experiment prefix
-      +add_experiment_prefix: true
-      +experiment_prefix: "dpa-"
+      # for custom preprocessing folders (default: target name)
+      +use_custom_preprocessing_folder: true
+      +custom_preprocessing_folder: "dpa-"
 
       # lambdaloss
       +use_lambdaloss: true

@@ -28,10 +28,7 @@ def bench_align(config: DictConfig):
     import json
     from huggingface_hub import HfFolder
     from src.utils import setup_logging
-    from src.datasets.preprocessing import create_experiment_benchmarks_pipeline, preprocessing, concat_dfs_str_pipeline
-    from src.datasets.features import obtain_features
-    from src.metrics_and_ltr.metrics import grand_accuracies_and_correlations_pipeline, baseline_correlations_pipeline, plot_correlation_heatmap, rewards_calculation_pipeline
-    from src.metrics_and_ltr.ltr import ltr_pipeline
+    from src.datasets.preprocessing import create_experiment_benchmarks_pipeline, preprocessing
 
     # set seeds
     random_seed = config.random_seed
@@ -60,7 +57,7 @@ def bench_align(config: DictConfig):
     else:
         raise ValueError(f"unknown current_step {config.current_step} specified in config")
 
-@hydra.main(config_path="./config", config_name="bench_align_config_gpu", version_base=None)
+@hydra.main(config_path="./config", config_name="bench_align_config_cpu", version_base=None)
 def main(config: DictConfig):
     try:
         bench_align(config)
